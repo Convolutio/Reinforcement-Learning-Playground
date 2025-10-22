@@ -59,8 +59,14 @@ class DQNAgent(BaseAgent):
         self.epsilon_decay = epsilon_decay
         self.epsilon_min = epsilon_min
         self.batch_size = batch_size
+        self.target_update = 20  # Each 20 episodes
 
         self.policy_net = DQN(state_dim, action_dim)
+        self.target_net = DQN(state_dim, action_dim)
+        # initially copy weights from policy_net to target_net
+        self.update_target_net()
+        # we do not backward the target_net so we freeze its parameters
+        self.target_net.eval()
 
         self.optimizer = optim.Adam(self.policy_net.parameters(), lr=lr)
         self.memory = ReplayBuffer(buffer_size)
@@ -80,6 +86,10 @@ class DQNAgent(BaseAgent):
             # we want the index of the max log-probability so we take [1] from the result
             # item() returns the value as a Python number
             return self.policy_net(state).max(1)[1].item()
+
+    def update_target_net(self):
+        # copy weights from policy_net to target_net
+        self.target_net.load_state_dict(self.policy_net.state_dict())
 
     def learn(self):
         # Do not learn if not enough samples in memory
@@ -118,7 +128,7 @@ class DQNAgent(BaseAgent):
 
         # Compute the target Q-values for non-terminal next_states
         next_state_values[non_final_mask] = (
-            self.policy_net(non_final_next_states).max(1)[0].detach()
+            self.target_net(non_final_next_states).max(1)[0].detach()
         )
 
         expected_state_action_values = (next_state_values * self.gamma) + reward_batch
@@ -172,6 +182,9 @@ def train(env, state_dim, action_dim, num_episodes, max_steps_per_episode, targe
 
         scores_deque.append(episode_reward)
         scores.append(episode_reward)
+
+        if episode % agent.target_update == 0:
+            agent.update_target_net()
 
         if episode % (num_episodes / 10) == 0:
             print(f"Episode {episode}\tAverage Score: {np.mean(scores_deque):.2f}")

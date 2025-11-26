@@ -245,8 +245,12 @@ class ReinforceAgent(BaseAgent):
 def train(
     env, state_dim, action_dim, num_episodes, max_steps_per_episode, target_score
 ):
+    # agent = ReinforceAgent(
+    #     state_dim, action_dim, lr=3e-3, gamma=0.99, entropy_coef=0.01, batch_episodes=5
+    # )
+    # optimized with optuna
     agent = ReinforceAgent(
-        state_dim, action_dim, lr=3e-3, gamma=0.99, entropy_coef=0.01, batch_episodes=5
+        state_dim, action_dim, lr=0.0004066563313514797, gamma=0.9547859335863128, entropy_coef=0.0684233026512157, batch_episodes=5
     )
 
     scores_deque = deque(maxlen=100)
